@@ -3,16 +3,18 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifndef TESTING
 #include <termios.h>
 #include <unistd.h>
+#endif
 
 #define INPUT_MAX 2048
 #define EPS 1e-12L
 
 typedef struct {
-    long double a2;  // coefficient of x^2
-    long double a1;  // coefficient of x
-    long double a0;  // constant term
+    long double a2;
+    long double a1;
+    long double a0;
     int valid;
 } Poly;
 
@@ -339,6 +341,7 @@ static void trim_newline(char *s) {
     }
 }
 
+#ifndef TESTING
 static void redraw_line(const char *prompt, const char *buf, size_t len, size_t cursor) {
     printf("\r%s%s", prompt, buf);
     printf("\x1b[K");
@@ -391,7 +394,7 @@ static int read_line_interactive(const char *prompt, char *buf, size_t cap) {
             return 1;
         }
 
-        if (c == 4) {  // Ctrl-D
+        if (c == 4) {
             if (len == 0) {
                 printf("\n");
                 tcsetattr(STDIN_FILENO, TCSAFLUSH, &oldt);
@@ -400,13 +403,13 @@ static int read_line_interactive(const char *prompt, char *buf, size_t cap) {
             continue;
         }
 
-        if (c == 3) {  // Ctrl-C
+        if (c == 3) {
             printf("^C\n");
             tcsetattr(STDIN_FILENO, TCSAFLUSH, &oldt);
             return 0;
         }
 
-        if (c == 127 || c == 8) {  // backspace
+        if (c == 127 || c == 8) {
             if (cursor > 0) {
                 memmove(&buf[cursor - 1], &buf[cursor], len - cursor + 1);
                 cursor--;
@@ -416,17 +419,17 @@ static int read_line_interactive(const char *prompt, char *buf, size_t cap) {
             continue;
         }
 
-        if (c == 27) {  // ESC sequence
+        if (c == 27) {
             unsigned char seq1 = 0, seq2 = 0;
             if (read(STDIN_FILENO, &seq1, 1) <= 0) continue;
             if (read(STDIN_FILENO, &seq2, 1) <= 0) continue;
             if (seq1 == '[') {
-                if (seq2 == 'D') {  // left
+                if (seq2 == 'D') {
                     if (cursor > 0) {
                         cursor--;
                         redraw_line(prompt, buf, len, cursor);
                     }
-                } else if (seq2 == 'C') {  // right
+                } else if (seq2 == 'C') {
                     if (cursor < len) {
                         cursor++;
                         redraw_line(prompt, buf, len, cursor);
@@ -530,3 +533,4 @@ int main(void) {
 
     return 0;
 }
+#endif
