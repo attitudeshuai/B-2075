@@ -1,0 +1,6 @@
+services:
+  solver:
+    build: .
+    container_name: c-equation-solver
+    stdin_open: true
+    tty: true
