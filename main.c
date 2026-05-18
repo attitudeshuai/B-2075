@@ -3,8 +3,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifndef TEST_MODE
 #include <termios.h>
 #include <unistd.h>
+#endif
 
 #define INPUT_MAX 2048
 #define EPS 1e-12L
@@ -313,6 +315,7 @@ static void print_error_context(const char *input, size_t err_pos) {
     fprintf(stderr, "位置: 第 %zu 个字符附近\n", err_pos + 1);
 }
 
+#ifndef TEST_MODE
 static int streq_ignore_case(const char *a, const char *b) {
     while (*a != '\0' && *b != '\0') {
         if (tolower((unsigned char)*a) != tolower((unsigned char)*b)) {
@@ -330,7 +333,9 @@ static int is_blank_line(const char *s) {
     }
     return 1;
 }
+#endif
 
+#ifndef TEST_MODE
 static void trim_newline(char *s) {
     size_t n = strlen(s);
     while (n > 0 && (s[n - 1] == '\n' || s[n - 1] == '\r')) {
@@ -391,7 +396,7 @@ static int read_line_interactive(const char *prompt, char *buf, size_t cap) {
             return 1;
         }
 
-        if (c == 4) {  // Ctrl-D
+        if (c == 4) {
             if (len == 0) {
                 printf("\n");
                 tcsetattr(STDIN_FILENO, TCSAFLUSH, &oldt);
@@ -400,13 +405,13 @@ static int read_line_interactive(const char *prompt, char *buf, size_t cap) {
             continue;
         }
 
-        if (c == 3) {  // Ctrl-C
+        if (c == 3) {
             printf("^C\n");
             tcsetattr(STDIN_FILENO, TCSAFLUSH, &oldt);
             return 0;
         }
 
-        if (c == 127 || c == 8) {  // backspace
+        if (c == 127 || c == 8) {
             if (cursor > 0) {
                 memmove(&buf[cursor - 1], &buf[cursor], len - cursor + 1);
                 cursor--;
@@ -416,17 +421,17 @@ static int read_line_interactive(const char *prompt, char *buf, size_t cap) {
             continue;
         }
 
-        if (c == 27) {  // ESC sequence
+        if (c == 27) {
             unsigned char seq1 = 0, seq2 = 0;
             if (read(STDIN_FILENO, &seq1, 1) <= 0) continue;
             if (read(STDIN_FILENO, &seq2, 1) <= 0) continue;
             if (seq1 == '[') {
-                if (seq2 == 'D') {  // left
+                if (seq2 == 'D') {
                     if (cursor > 0) {
                         cursor--;
                         redraw_line(prompt, buf, len, cursor);
                     }
-                } else if (seq2 == 'C') {  // right
+                } else if (seq2 == 'C') {
                     if (cursor < len) {
                         cursor++;
                         redraw_line(prompt, buf, len, cursor);
@@ -446,6 +451,7 @@ static int read_line_interactive(const char *prompt, char *buf, size_t cap) {
         }
     }
 }
+#endif
 
 static void solve_equation(const char *input) {
     Poly lhs, rhs;
@@ -502,6 +508,7 @@ static void solve_equation(const char *input) {
     printf("结果: 无实数解，复数解 x1 = %.12Lf + %.12Lfi, x2 = %.12Lf - %.12Lfi\n", real, imag, real, imag);
 }
 
+#ifndef TEST_MODE
 int main(void) {
     char input[INPUT_MAX];
 
@@ -530,3 +537,4 @@ int main(void) {
 
     return 0;
 }
+#endif
